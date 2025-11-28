@@ -14,21 +14,28 @@ export interface BusinessKitGeneration {
 export async function generateBusinessKit(
   businessName: string,
   businessType: string,
-  location: string = "South Africa"
+  location: string = "Gauteng, South Africa"
 ): Promise<BusinessKitGeneration> {
-  const prompt = `You are an AI business consultant helping South African youth entrepreneurs launch micro-enterprises.
+  const prompt = `You are an AI business consultant helping South African township youth launch micro-enterprises.
 
 Generate a complete business starter kit for:
 Business Name: ${businessName}
 Business Type: ${businessType}
 Location: ${location}
 
-Provide a JSON response with:
-1. logo: { initials: "2-letter initials", colors: ["primary color hex", "secondary color hex"] }
-2. pricingModel: { items: [{ service: "service name", price: "R amount" }] } - Include 3-5 services with competitive South African pricing
-3. marketingCopy: { posts: [{ platform: "WhatsApp/Facebook", text: "engaging post in casual South African English with emojis" }] } - Create 2 posts
+IMPORTANT - Use REAL South African pricing based on 2024 market rates:
+- Phone screen repair: R400-R1,200 depending on model
+- Tutoring: R150-R300 per hour
+- Hair braiding: R350-R800 depending on style
+- Tailoring alterations: R50-R200 per item
+- Photography: R800-R2,000 per event
 
-Make it authentic, energetic, and culturally relevant to South African youth.`;
+Provide a JSON response with:
+1. logo: { initials: "2-letter initials from business name", colors: ["primary color hex", "secondary color hex"] }
+2. pricingModel: { items: [{ service: "specific service name", price: "R amount based on real SA rates" }] } - Include 4-5 services with REAL competitive South African township pricing
+3. marketingCopy: { posts: [{ platform: "WhatsApp Status" or "Facebook", text: "engaging post using South African township slang like 'sharp', 'eish', 'lekker', etc. with relevant emojis" }] } - Create 2 authentic posts that would work in Soweto/township markets
+
+Make it authentic to South African township youth culture. Use realistic pricing that would work in areas like Soweto, Alexandra, or Tembisa.`;
 
   try {
     const response = await openai.chat.completions.create({
@@ -91,14 +98,21 @@ export async function generateAIRecommendation(
   userLevel: number,
   localJobs: Array<{ type: string; count: number }>
 ): Promise<string> {
-  const prompt = `You are an AI career advisor for South African youth.
+  const prompt = `You are an AI career advisor for South African township youth entrepreneurs.
 
 User Profile:
-- Skill Type: ${userSkillType}
-- Skill Level: ${userLevel}
-- Local Job Market: ${JSON.stringify(localJobs)}
+- Current Skill: ${userSkillType}
+- Experience Level: ${userLevel}/5
+- Local Job Demand: ${JSON.stringify(localJobs)}
 
-Provide a short, actionable recommendation (2-3 sentences) in casual, encouraging language about what opportunity they should pursue next. Be specific and practical.`;
+Provide a short, actionable recommendation (2-3 sentences) using casual South African English. Be specific about:
+- Exact earning potential in Rand
+- Specific neighborhoods or areas with demand
+- Practical next steps they can take TODAY
+
+Example tone: "Eish, phone repairs are booming in Soweto right now! With matric exams coming, parents are fixing phones for their kids. You could make R2,000-3,000 this week alone if you post on your WhatsApp status."`;
+
+
 
   try {
     const response = await openai.chat.completions.create({
@@ -134,22 +148,36 @@ export async function generateMarketAnalysis(jobs: any[]): Promise<MarketAnalysi
   }, {});
 
   const urgentCount = jobs.filter(j => j.isUrgent).length;
-  const avgPrice = jobs.reduce((sum, j) => sum + j.price, 0) / jobs.length;
+  const avgPrice = jobs.length > 0 ? jobs.reduce((sum, j) => sum + j.price, 0) / jobs.length : 50000;
 
-  const prompt = `You are an AI market analyst for South African micro-entrepreneurs.
+  const currentMonth = new Date().toLocaleString('en-ZA', { month: 'long' });
+  
+  const prompt = `You are an AI market analyst specializing in South African township micro-economies (Soweto, Alexandra, Tembisa, Khayelitsha).
 
-Current Market Data:
-- Job Distribution: ${JSON.stringify(jobTypes)}
-- Urgent Jobs: ${urgentCount} of ${jobs.length}
-- Average Price: R${(avgPrice / 100).toFixed(0)}
+Current Real Market Data from YouthFlow platform:
+- Job Types Posted: ${JSON.stringify(jobTypes)}
+- Urgent Jobs: ${urgentCount} of ${jobs.length} total
+- Average Job Value: R${(avgPrice / 100).toFixed(0)}
+- Current Month: ${currentMonth}
 
-Provide a JSON market analysis with:
-1. hotSkills: Array of 3 skills with demand score (0-100), trend (up/down/stable), and brief insight
-2. opportunities: Array of 3 business opportunities with potential monthly earnings and difficulty level
-3. predictions: Array of 2 market predictions for next week and next month
-4. summary: One paragraph market summary for entrepreneurs
+Provide a JSON market analysis with REAL South African context:
+1. hotSkills: Array of 3 in-demand skills with:
+   - demand score (0-100)
+   - trend (up/down/stable)
+   - insight specific to township economy (mention specific events like matric exams, back-to-school, festive season, etc.)
 
-Be specific to South African township economy. Use Rand (R) for currency.`;
+2. opportunities: Array of 3 realistic business opportunities with:
+   - title (specific service)
+   - potentialEarnings (realistic monthly range in Rand for a hustler working 4-5 days/week)
+   - difficulty (Easy/Medium/Hard)
+
+3. predictions: Array of 2 predictions based on:
+   - South African calendar (school terms, holidays, festive season, January squeeze)
+   - Real economic patterns in townships
+
+4. summary: One paragraph with specific, actionable insights for someone in Soweto or similar township
+
+Use REAL South African context - mention actual events, seasons, and economic realities.`;
 
   try {
     const response = await openai.chat.completions.create({
