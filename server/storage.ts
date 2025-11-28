@@ -27,6 +27,7 @@ export interface IStorage {
   
   // Jobs
   getJobs(limit?: number): Promise<Job[]>;
+  getAllJobs(): Promise<Job[]>;
   getJob(id: number): Promise<Job | undefined>;
   createJob(job: InsertJob): Promise<Job>;
   
@@ -82,6 +83,10 @@ export class DatabaseStorage implements IStorage {
       .where(eq(jobs.status, "open"))
       .orderBy(desc(jobs.postedAt))
       .limit(limit);
+  }
+
+  async getAllJobs(): Promise<Job[]> {
+    return await db.select().from(jobs).orderBy(desc(jobs.postedAt));
   }
 
   async getJob(id: number): Promise<Job | undefined> {

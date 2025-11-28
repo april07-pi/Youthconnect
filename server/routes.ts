@@ -2,12 +2,15 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertJobSchema, insertCourseSchema, insertUserProgressSchema, insertBusinessKitSchema } from "@shared/schema";
-import { generateBusinessKit, generateAIRecommendation } from "./ai";
+import { generateBusinessKit, generateAIRecommendation, generateMarketAnalysis } from "./ai";
+import { realtimeService } from "./websocket";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Initialize WebSocket server
+  realtimeService.initialize(httpServer);
   // Jobs API
   app.get("/api/jobs", async (req, res) => {
     try {
@@ -181,6 +184,54 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error generating recommendation:", error);
       res.status(500).json({ error: "Failed to generate recommendation" });
+    }
+  });
+
+  // Real-time Market Analysis
+  app.get("/api/ai/market-analysis", async (req, res) => {
+    try {
+      const jobs = await storage.getAllJobs();
+      const analysis = await generateMarketAnalysis(jobs);
+      res.json(analysis);
+    } catch (error) {
+      console.error("Error generating market analysis:", error);
+      res.status(500).json({ error: "Failed to generate market analysis" });
+    }
+  });
+
+  // Create new job with real-time notification
+  app.post("/api/jobs", async (req, res) => {
+    try {
+      const validated = insertJobSchema.parse(req.body);
+      const job = await storage.createJob(validated);
+      
+      // Broadcast to all connected clients
+      realtimeService.notifyNewJob(job);
+      
+      res.status(201).json(job);
+    } catch (error) {
+      console.error("Error creating job:", error);
+      res.status(500).json({ error: "Failed to create job" });
+    }
+  });
+
+  // WebSocket status endpoint
+  app.get("/api/ws/status", (req, res) => {
+    res.json({
+      connected: realtimeService.getClientCount(),
+      status: "running",
+    });
+  });
+
+  // Send notification
+  app.post("/api/notifications/send", async (req, res) => {
+    try {
+      const { userId, title, message, type } = req.body;
+      realtimeService.sendNotification(userId, { title, message, type });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error sending notification:", error);
+      res.status(500).json({ error: "Failed to send notification" });
     }
   });
 

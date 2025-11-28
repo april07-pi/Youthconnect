@@ -73,3 +73,33 @@ export async function fetchBusinessKits(userId: string) {
   if (!response.ok) throw new Error("Failed to fetch business kits");
   return response.json();
 }
+
+export async function fetchMarketAnalysis() {
+  const response = await fetch(`${API_BASE}/ai/market-analysis`);
+  if (!response.ok) throw new Error("Failed to fetch market analysis");
+  return response.json();
+}
+
+export async function createJob(data: {
+  title: string;
+  description: string;
+  location: string;
+  price: number;
+  priceDisplay: string;
+  type: string;
+  isUrgent: boolean;
+}) {
+  const response = await fetch(`${API_BASE}/jobs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...data, status: "open" }),
+  });
+  if (!response.ok) throw new Error("Failed to create job");
+  return response.json();
+}
+
+export async function fetchWSStatus() {
+  const response = await fetch(`${API_BASE}/ws/status`);
+  if (!response.ok) throw new Error("Failed to fetch WS status");
+  return response.json();
+}

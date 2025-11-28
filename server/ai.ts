@@ -119,3 +119,73 @@ Provide a short, actionable recommendation (2-3 sentences) in casual, encouragin
     return "Keep building your skills! Check out the high-demand opportunities in your area.";
   }
 }
+
+export interface MarketAnalysis {
+  hotSkills: Array<{ skill: string; demand: number; trend: "up" | "down" | "stable"; insight: string }>;
+  opportunities: Array<{ title: string; potentialEarnings: string; difficulty: string }>;
+  predictions: Array<{ timeframe: string; prediction: string }>;
+  summary: string;
+}
+
+export async function generateMarketAnalysis(jobs: any[]): Promise<MarketAnalysis> {
+  const jobTypes = jobs.reduce((acc: Record<string, number>, job) => {
+    acc[job.type] = (acc[job.type] || 0) + 1;
+    return acc;
+  }, {});
+
+  const urgentCount = jobs.filter(j => j.isUrgent).length;
+  const avgPrice = jobs.reduce((sum, j) => sum + j.price, 0) / jobs.length;
+
+  const prompt = `You are an AI market analyst for South African micro-entrepreneurs.
+
+Current Market Data:
+- Job Distribution: ${JSON.stringify(jobTypes)}
+- Urgent Jobs: ${urgentCount} of ${jobs.length}
+- Average Price: R${(avgPrice / 100).toFixed(0)}
+
+Provide a JSON market analysis with:
+1. hotSkills: Array of 3 skills with demand score (0-100), trend (up/down/stable), and brief insight
+2. opportunities: Array of 3 business opportunities with potential monthly earnings and difficulty level
+3. predictions: Array of 2 market predictions for next week and next month
+4. summary: One paragraph market summary for entrepreneurs
+
+Be specific to South African township economy. Use Rand (R) for currency.`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: "You are a market analyst specializing in South African micro-enterprises. Always respond with valid JSON only.",
+        },
+        { role: "user", content: prompt },
+      ],
+      response_format: { type: "json_object" },
+    });
+
+    const content = response.choices[0].message.content;
+    if (!content) throw new Error("No response");
+    
+    return JSON.parse(content) as MarketAnalysis;
+  } catch (error) {
+    console.error("Error generating market analysis:", error);
+    return {
+      hotSkills: [
+        { skill: "Phone Repair", demand: 85, trend: "up", insight: "High demand in townships" },
+        { skill: "Math Tutoring", demand: 78, trend: "up", insight: "Exam season approaching" },
+        { skill: "Fashion Alterations", demand: 65, trend: "stable", insight: "Consistent school uniform demand" },
+      ],
+      opportunities: [
+        { title: "Mobile Tech Repair", potentialEarnings: "R3,000-5,000/month", difficulty: "Medium" },
+        { title: "WhatsApp Tutoring", potentialEarnings: "R2,000-4,000/month", difficulty: "Easy" },
+        { title: "Uniform Alterations", potentialEarnings: "R1,500-3,000/month", difficulty: "Easy" },
+      ],
+      predictions: [
+        { timeframe: "Next Week", prediction: "Expect 20% increase in tech repair requests" },
+        { timeframe: "Next Month", prediction: "Exam tutoring demand will peak" },
+      ],
+      summary: "The local gig economy is thriving with strong demand for tech repair and educational services. Focus on building skills in these areas for maximum earning potential.",
+    };
+  }
+}
