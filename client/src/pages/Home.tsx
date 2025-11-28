@@ -4,15 +4,41 @@ import { Bell, Search, TrendingUp, MapPin, ArrowRight, Star, Zap } from "lucide-
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
+import { fetchJobs, fetchUser, fetchAIRecommendation } from "@/lib/api";
 import heroImage from "@assets/generated_images/afro-futurist_young_entrepreneur_with_smartphone.png";
 
+const DEMO_USER_ID = "thabo"; // In production, this would come from auth
+
 export default function Home() {
+  const { data: jobs = [], isLoading: jobsLoading } = useQuery({
+    queryKey: ["jobs"],
+    queryFn: fetchJobs,
+  });
+
+  const { data: user } = useQuery({
+    queryKey: ["user", DEMO_USER_ID],
+    queryFn: () => fetchUser(DEMO_USER_ID),
+  });
+
+  const { data: aiData } = useQuery({
+    queryKey: ["ai-recommendation", user?.skillType, user?.skillLevel],
+    queryFn: () => fetchAIRecommendation({
+      userSkillType: user?.skillType || "Tech Repair",
+      userLevel: user?.skillLevel || 1,
+      localJobs: [
+        { type: "Tech", count: 5 },
+        { type: "Education", count: 3 },
+      ],
+    }),
+    enabled: !!user,
+  });
   return (
     <Layout>
       {/* Header */}
       <header className="p-6 flex justify-between items-center bg-gradient-to-b from-card to-background sticky top-0 z-10">
         <div>
-          <p className="text-muted-foreground text-sm font-medium">Sawubona, Thabo! 👋</p>
+          <p className="text-muted-foreground text-sm font-medium">Sawubona, {user?.name || 'Friend'}! 👋</p>
           <h1 className="text-2xl font-bold text-foreground font-heading">Let's Get to Work</h1>
         </div>
         <div className="relative">
@@ -57,7 +83,9 @@ export default function Home() {
               </div>
               <span className="text-xs text-muted-foreground font-medium">Earnings</span>
             </div>
-            <p className="text-2xl font-bold font-heading">R1,250</p>
+            <p className="text-2xl font-bold font-heading" data-testid="text-earnings">
+              R{((user?.totalEarnings || 0) / 100).toLocaleString()}
+            </p>
             <p className="text-xs text-secondary">+12% this week</p>
           </Card>
           <Card className="bg-card/50 border-border/50 backdrop-blur-sm p-4">
@@ -67,8 +95,10 @@ export default function Home() {
               </div>
               <span className="text-xs text-muted-foreground font-medium">Skill Score</span>
             </div>
-            <p className="text-2xl font-bold font-heading">Level 4</p>
-            <p className="text-xs text-accent">Tech Repair Master</p>
+            <p className="text-2xl font-bold font-heading" data-testid="text-skill-level">
+              Level {user?.skillLevel || 1}
+            </p>
+            <p className="text-xs text-accent">{user?.skillType || 'Beginner'}</p>
           </Card>
         </div>
 
@@ -79,67 +109,69 @@ export default function Home() {
             <Button variant="link" className="text-primary p-0 h-auto text-xs">View Map</Button>
           </div>
           
-          <div className="space-y-3">
-            {[
-              { title: "School Uniform Alterations", loc: "Soweto (2km)", price: "R80/item", type: "Fashion", urgent: true },
-              { title: "Android Screen Replacement", loc: "Orlando West (0.5km)", price: "R350", type: "Tech", urgent: false },
-              { title: "Math Tutoring (Grade 10)", loc: "Remote / WhatsApp", price: "R150/hr", type: "Education", urgent: true },
-            ].map((job, i) => (
-              <motion.div 
-                key={i}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.1 }}
-              >
-                <Card className="bg-card border-border/50 hover:bg-card/80 transition-colors cursor-pointer">
-                  <CardContent className="p-4 flex justify-between items-center">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <Badge variant="outline" className="text-[10px] py-0 h-5 border-primary/30 text-primary">
-                          {job.type}
-                        </Badge>
-                        {job.urgent && (
-                          <span className="text-[10px] font-bold text-destructive flex items-center animate-pulse">
-                            <Zap className="w-3 h-3 mr-1" /> Urgent
-                          </span>
-                        )}
+          {jobsLoading ? (
+            <div className="text-center py-8 text-muted-foreground">Loading opportunities...</div>
+          ) : (
+            <div className="space-y-3">
+              {jobs.slice(0, 5).map((job: any, i: number) => (
+                <motion.div 
+                  key={job.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.1 }}
+                >
+                  <Card className="bg-card border-border/50 hover:bg-card/80 transition-colors cursor-pointer" data-testid={`card-job-${job.id}`}>
+                    <CardContent className="p-4 flex justify-between items-center">
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <Badge variant="outline" className="text-[10px] py-0 h-5 border-primary/30 text-primary">
+                            {job.type}
+                          </Badge>
+                          {job.isUrgent && (
+                            <span className="text-[10px] font-bold text-destructive flex items-center animate-pulse">
+                              <Zap className="w-3 h-3 mr-1" /> Urgent
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="font-semibold text-sm mb-1">{job.title}</h4>
+                        <div className="flex items-center text-xs text-muted-foreground">
+                          <MapPin className="w-3 h-3 mr-1" /> {job.location}
+                        </div>
                       </div>
-                      <h4 className="font-semibold text-sm mb-1">{job.title}</h4>
-                      <div className="flex items-center text-xs text-muted-foreground">
-                        <MapPin className="w-3 h-3 mr-1" /> {job.loc}
+                      <div className="text-right">
+                        <p className="font-bold text-primary">{job.priceDisplay}</p>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 mt-1 -mr-2" data-testid={`button-view-job-${job.id}`}>
+                          <ArrowRight className="w-4 h-4" />
+                        </Button>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold text-primary">{job.price}</p>
-                      <Button size="icon" variant="ghost" className="h-8 w-8 mt-1 -mr-2">
-                        <ArrowRight className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* AI Insight */}
-        <Card className="bg-gradient-to-br from-indigo-900 to-purple-900 border-none text-white">
-          <CardContent className="p-4 flex gap-4 items-start">
-            <div className="p-2 bg-white/10 rounded-full backdrop-blur-md">
-              <div className="w-2 h-2 bg-green-400 rounded-full animate-ping absolute top-2 right-2"></div>
-              <img src="https://api.dicebear.com/7.x/bottts/svg?seed=YouthFlow" alt="AI" className="w-8 h-8" />
-            </div>
-            <div>
-              <h4 className="font-bold text-sm mb-1">AI Trend Alert 📈</h4>
-              <p className="text-xs text-indigo-100 leading-relaxed">
-                "Exam season starts next week! Demand for <strong>Math Tutoring</strong> is predicted to spike by 300% in your area. Want to create a tutoring package?"
-              </p>
-              <Button size="sm" className="mt-3 bg-white text-indigo-900 hover:bg-indigo-50 border-none h-8 text-xs font-bold">
-                Create Package
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        {aiData?.recommendation && (
+          <Card className="bg-gradient-to-br from-indigo-900 to-purple-900 border-none text-white">
+            <CardContent className="p-4 flex gap-4 items-start">
+              <div className="p-2 bg-white/10 rounded-full backdrop-blur-md relative">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-ping absolute -top-1 -right-1"></div>
+                <img src="https://api.dicebear.com/7.x/bottts/svg?seed=YouthFlow" alt="AI" className="w-8 h-8" />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm mb-1">AI Trend Alert 📈</h4>
+                <p className="text-xs text-indigo-100 leading-relaxed" data-testid="text-ai-recommendation">
+                  {aiData.recommendation}
+                </p>
+                <Button size="sm" className="mt-3 bg-white text-indigo-900 hover:bg-indigo-50 border-none h-8 text-xs font-bold" data-testid="button-create-package">
+                  Explore Opportunities
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </Layout>
   );

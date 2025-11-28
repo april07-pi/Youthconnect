@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertJobSchema, insertCourseSchema, insertUserProgressSchema, insertBusinessKitSchema } from "@shared/schema";
+import { generateBusinessKit, generateAIRecommendation } from "./ai";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -137,6 +138,49 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error updating user:", error);
       res.status(500).json({ error: "Failed to update user" });
+    }
+  });
+
+  // AI-Powered Business Kit Generation
+  app.post("/api/ai/generate-kit", async (req, res) => {
+    try {
+      const { businessName, businessType, userId } = req.body;
+      
+      if (!businessName || !businessType) {
+        return res.status(400).json({ error: "Business name and type are required" });
+      }
+
+      const generated = await generateBusinessKit(businessName, businessType);
+      
+      // Save to database if userId provided
+      if (userId) {
+        const kit = await storage.createBusinessKit({
+          userId,
+          businessName,
+          type: businessType,
+          logo: generated.logo,
+          pricingModel: generated.pricingModel,
+          marketingCopy: generated.marketingCopy,
+        });
+        return res.json(kit);
+      }
+      
+      res.json(generated);
+    } catch (error) {
+      console.error("Error generating business kit:", error);
+      res.status(500).json({ error: "Failed to generate business kit" });
+    }
+  });
+
+  // AI Recommendation
+  app.post("/api/ai/recommendation", async (req, res) => {
+    try {
+      const { userSkillType, userLevel, localJobs } = req.body;
+      const recommendation = await generateAIRecommendation(userSkillType, userLevel, localJobs || []);
+      res.json({ recommendation });
+    } catch (error) {
+      console.error("Error generating recommendation:", error);
+      res.status(500).json({ error: "Failed to generate recommendation" });
     }
   });
 
