@@ -3,10 +3,10 @@ import { TrendingUp, TrendingDown, Minus, Activity, Wifi, WifiOff, Sparkles, Map
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { useWebSocket } from "@/hooks/useWebSocket";
+import { useWebSocketContext } from "@/context/WebSocketContext";
 
 export function RealtimeStatus() {
-  const { isConnected } = useWebSocket();
+  const { isConnected } = useWebSocketContext();
   
   return (
     <div className="flex items-center gap-2">
@@ -24,7 +24,7 @@ export function RealtimeStatus() {
 }
 
 export function MarketPulse() {
-  const { marketData, isConnected } = useWebSocket();
+  const { marketData, isConnected } = useWebSocketContext();
   
   if (!marketData) {
     return (
@@ -90,7 +90,7 @@ export function MarketPulse() {
 }
 
 export function LocalDemandMap() {
-  const { marketData } = useWebSocket();
+  const { marketData } = useWebSocketContext();
   
   if (!marketData?.localDemand) return null;
   
@@ -127,7 +127,7 @@ export function LocalDemandMap() {
 }
 
 export function AIInsightsLive() {
-  const { aiInsights } = useWebSocket();
+  const { aiInsights } = useWebSocketContext();
   
   if (aiInsights.length === 0) return null;
   
@@ -166,7 +166,7 @@ export function AIInsightsLive() {
 }
 
 export function LiveJobsFeed() {
-  const { newJobs } = useWebSocket();
+  const { newJobs } = useWebSocketContext();
   
   if (newJobs.length === 0) return null;
   

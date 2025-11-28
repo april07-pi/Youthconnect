@@ -6,14 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { fetchJobs, fetchUser, fetchAIRecommendation, fetchMarketAnalysis } from "@/lib/api";
-import { useWebSocket } from "@/hooks/useWebSocket";
+import { useWebSocketContext } from "@/context/WebSocketContext";
 import { MarketPulse, AIInsightsLive, LocalDemandMap, RealtimeStatus } from "@/components/RealtimeDashboard";
 import heroImage from "@assets/generated_images/afro-futurist_young_entrepreneur_with_smartphone.png";
 
 const DEMO_USER_ID = "thabo";
 
 export default function Home() {
-  const { isConnected, notifications, newJobs } = useWebSocket();
+  const { isConnected, notifications, newJobs } = useWebSocketContext();
   
   const { data: jobs = [], isLoading: jobsLoading, refetch: refetchJobs } = useQuery({
     queryKey: ["jobs"],
