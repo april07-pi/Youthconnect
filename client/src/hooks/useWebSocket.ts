@@ -29,7 +29,7 @@ export function useWebSocket(): UseWebSocketReturn {
   const [newJobs, setNewJobs] = useState<any[]>([]);
   const [aiInsights, setAiInsights] = useState<Array<{ title: string; message: string; actionType: string; timestamp: number }>>([]);
   const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
+  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const connect = useCallback(() => {
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -77,6 +77,7 @@ export function useWebSocket(): UseWebSocketReturn {
       ws.onclose = () => {
         console.log("🔌 WebSocket disconnected, reconnecting...");
         setIsConnected(false);
+        if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
         reconnectTimeoutRef.current = setTimeout(connect, 3000);
       };
 
@@ -86,6 +87,7 @@ export function useWebSocket(): UseWebSocketReturn {
       };
     } catch (err) {
       console.error("Failed to connect WebSocket:", err);
+      if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
       reconnectTimeoutRef.current = setTimeout(connect, 3000);
     }
   }, []);
